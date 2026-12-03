@@ -55,4 +55,27 @@ public class UsuarioService {
             throw new CpfJaCadastradoExeption("CPF já cadastrado: " + cpf);
         }
     }
+
+    public UsuarioDto buscarUsuarioPorEmail(String email){
+
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com o email: " + email));
+
+        return usuarioConverter.paraDto(usuario);
+    }
+
+    public UsuarioDto buscarUsuarioPorCpf(String cpf){
+
+        Usuario usuario = usuarioRepository.findByCpf(cpf)
+                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com o CPF: " + cpf));
+
+        return usuarioConverter.paraDto(usuario);
+    }
+
+    public void deletarUsuarioPorEmail(String email) {
+        if (!usuarioRepository.existsByEmail(email)){
+            throw new IllegalArgumentException("Usuário não encontrado com o email: " + email);
+        }
+        usuarioRepository.deleteByEmail(email);
+    }
 }
