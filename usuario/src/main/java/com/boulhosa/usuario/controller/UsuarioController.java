@@ -9,10 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -39,5 +36,27 @@ public class UsuarioController {
         );
 
         return "Bearer " + jwtUtil.generateToken(authentication.getName());
+    }
+
+    @GetMapping("/email")
+    public ResponseEntity<UsuarioDto> buscarUsuarioPorEmail(@RequestParam String email,
+                                                            @RequestHeader("Authorization") String token) {
+
+        return ResponseEntity.ok(usuarioService.buscarUsuarioPorEmail(email));
+    }
+
+    @GetMapping("/cpf")
+    public ResponseEntity<UsuarioDto> buscarUsuarioPorCpf(@RequestParam("cpf") String cpf,
+                                                          @RequestHeader("Authorization") String token) {
+
+        return ResponseEntity.ok(usuarioService.buscarUsuarioPorCpf(cpf));
+    }
+
+    @DeleteMapping("/{email}")
+    public ResponseEntity<Void> deletarPorEmail(@PathVariable("email") String email,
+                                                @RequestHeader("Authorization") String token) {
+
+        usuarioService.deletarUsuarioPorEmail(email);
+        return ResponseEntity.ok().build();
     }
 }
