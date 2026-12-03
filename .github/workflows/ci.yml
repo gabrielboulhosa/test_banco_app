@@ -19,33 +19,62 @@ env:
   JAVA_VERSION: "25"
 
 jobs:
+  # Descobre sozinho todas as pastas (nível 1) que tenham um pom.xml
+  detectar-modulos:
+    name: Detectar módulos Maven
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      modulos: ${{ steps.listar.outputs.modulos }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Listar pastas com pom.xml
+        id: listar
+        run: |
+          modulos=$(find . -mindepth 2 -maxdepth 2 -name pom.xml -printf '%h\n' \
+            | sed 's|^\./||' | sort \
+            | jq -R -s -c 'split("\n") | map(select(length > 0))')
+          echo "Módulos encontrados: $modulos"
+          echo "modulos=$modulos" >> "$GITHUB_OUTPUT"
+
   build-test:
-    name: Build & Test
+    name: Build & Test (${{ matrix.modulo }})
+    needs: detectar-modulos
+    if: needs.detectar-modulos.outputs.modulos != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    strategy:
+      fail-fast: false
+      matrix:
+        modulo: ${{ fromJSON(needs.detectar-modulos.outputs.modulos) }}
+
     defaults:
       run:
-        working-directory: usuario
+        working-directory: ${{ matrix.modulo }}
 
-    # Postgres igual ao do application.properties (banco_usuario/postgres/admin)
+    # Postgres disponível para todos os módulos.
+    # As variáveis SPRING_DATASOURCE_* abaixo sobrescrevem o application.properties,
+    # então funciona para qualquer módulo, não importa o nome do banco dele.
     services:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_DB: banco_usuario
+          POSTGRES_DB: banco_ci
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: admin
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d banco_usuario"
+          --health-cmd "pg_isready -U postgres -d banco_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/banco_usuario
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/banco_ci
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: admin
 
@@ -59,21 +88,27 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
-          cache-dependency-path: usuario/pom.xml
+          cache-dependency-path: ${{ matrix.modulo }}/pom.xml
 
-      # mvnw está sem permissão de execução no repositório
-      - name: Permissão de execução no mvnw
-        run: chmod +x mvnw
+      # Usa o wrapper do módulo se existir; senão cai no Maven do runner
+      - name: Definir comando do Maven
+        run: |
+          if [ -f mvnw ]; then
+            chmod +x mvnw
+            echo "MVN=./mvnw" >> "$GITHUB_ENV"
+          else
+            echo "MVN=mvn" >> "$GITHUB_ENV"
+          fi
 
       - name: Build, testes e verificação
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+        run: ${{ env.MVN }} --batch-mode --no-transfer-progress verify
 
       - name: Publicar relatórios de teste
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: surefire-reports
-          path: usuario/target/surefire-reports/
+          name: surefire-reports-${{ matrix.modulo }}
+          path: ${{ matrix.modulo }}/target/surefire-reports/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -81,7 +116,7 @@ jobs:
         if: success() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: usuario-jar
-          path: usuario/target/*.jar
-          if-no-files-found: error
+          name: ${{ matrix.modulo }}-jar
+          path: ${{ matrix.modulo }}/target/*.jar
+          if-no-files-found: ignore
           retention-days: 7
