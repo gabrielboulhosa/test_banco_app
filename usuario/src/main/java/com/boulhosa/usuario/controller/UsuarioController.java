@@ -59,4 +59,9 @@ public class UsuarioController {
         usuarioService.deletarUsuarioPorEmail(email);
         return ResponseEntity.ok().build();
     }
+
+    @PutMapping("/atualizar")
+    public ResponseEntity<UsuarioDto> atualizarUsuario(@RequestBody UsuarioDto usuarioDto, @RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(usuarioService.atualizarUsuario(token, usuarioDto));
+    }
 }
