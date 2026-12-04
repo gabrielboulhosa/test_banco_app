@@ -6,6 +6,7 @@ import com.boulhosa.usuario.insfrastructure.entity.Usuario;
 import com.boulhosa.usuario.insfrastructure.exeptions.CpfJaCadastradoExeption;
 import com.boulhosa.usuario.insfrastructure.exeptions.EmailJaCadastradoException;
 import com.boulhosa.usuario.insfrastructure.repository.UsuarioRepository;
+import com.boulhosa.usuario.insfrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,19 +18,14 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioConverter usuarioConverter;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
 
     public UsuarioDto cadastrarUsuario(UsuarioDto usuarioDto){
 
-        if (usuarioDto.getCpf() == null || !usuarioDto.getCpf().matches("\\d{11}")) {
-            throw new IllegalArgumentException("CPF inválido: " + usuarioDto.getCpf());
-
-        } else if (usuarioDto.getSenha() == null
-                || usuarioDto.getSenha().length() < 6
-                || usuarioDto.getSenha().isBlank()) {
-            throw new IllegalArgumentException("Senha inválida. A senha deve ter pelo menos 6 caracteres.");
-
-        }
+       isValidCpf(usuarioDto.getCpf());
+       isValidEmail(usuarioDto.getEmail());
+       isValidPassword(usuarioDto.getSenha());
 
 
         emailJaCadastrado(usuarioDto.getEmail());
@@ -77,5 +73,56 @@ public class UsuarioService {
             throw new IllegalArgumentException("Usuário não encontrado com o email: " + email);
         }
         usuarioRepository.deleteByEmail(email);
+    }
+
+    public UsuarioDto atualizarUsuario(String token, UsuarioDto usuarioDto) {
+
+        String email = jwtUtil.extractUsername(token.substring(7)); // Remove "Bearer " do token
+        Usuario usuarioExistente = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado com o email: " + email));
+
+        if (usuarioDto.getCpf() != null) {
+            isValidCpf(usuarioDto.getCpf());
+            if (!usuarioDto.getCpf().equals(usuarioExistente.getCpf())) {
+                cpfJaCadastrado(usuarioDto.getCpf());
+            }
+        }
+        if (usuarioDto.getSenha() != null) {
+            isValidPassword(usuarioDto.getSenha());
+        }
+        if (usuarioDto.getEmail() != null) {
+            isValidEmail(usuarioDto.getEmail());
+            if (!usuarioDto.getEmail().equals(usuarioExistente.getEmail())) {
+                emailJaCadastrado(usuarioDto.getEmail());
+            }
+        }
+
+        usuarioDto.setSenha(usuarioDto.getSenha() != null ? passwordEncoder.encode(usuarioDto.getSenha()) : null);
+
+
+
+        return usuarioConverter.paraDto(
+                usuarioRepository.save(usuarioConverter.updateUsuario(usuarioExistente, usuarioDto))
+        );
+
+    }
+
+    private void isValidCpf(String cpf) {
+        if (cpf == null || !cpf.matches("\\d{11}")) {
+            throw new IllegalArgumentException("CPF inválido: " + cpf);
+        }
+    }
+
+    private void isValidPassword(String password) {
+        if (password == null || password.length() < 6 || password.isBlank()) {
+            throw new IllegalArgumentException("Senha inválida.");
+        }
+    }
+
+    private void isValidEmail(String email) {
+        if (email == null ||
+                !email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")) {
+            throw new IllegalArgumentException("Email inválido: " + email);
+        }
     }
 }
