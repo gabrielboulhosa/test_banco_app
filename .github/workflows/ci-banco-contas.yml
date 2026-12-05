@@ -39,19 +39,19 @@ jobs:
         image: postgres:17
         env:
           POSTGRES_DB: banco_contas_ci
-          POSTGRES_USER: postgres
+          POSTGRES_USER: banco_user
           POSTGRES_PASSWORD: admin
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d banco_contas_ci"
+          --health-cmd "pg_isready -U banco_user -d banco_contas_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
       POSTGRES_URL: postgresql://localhost:5432/banco_contas_ci
-      POSTGRES_USERNAME: postgres
+      POSTGRES_USERNAME: banco_user
       POSTGRES_PASSWORD: admin
 
     steps:
