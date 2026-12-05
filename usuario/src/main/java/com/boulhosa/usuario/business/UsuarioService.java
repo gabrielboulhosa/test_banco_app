@@ -22,6 +22,7 @@ public class UsuarioService {
 
 
     public UsuarioDto cadastrarUsuario(UsuarioDto usuarioDto){
+        // valida um usuario.
 
        isValidCpf(usuarioDto.getCpf());
        isValidEmail(usuarioDto.getEmail());
