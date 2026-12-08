@@ -9,6 +9,7 @@ public class UsuarioConverter {
 
     public UsuarioDto paraDto(Usuario usuario){
         return UsuarioDto.builder()
+                .id(usuario.getId())
                 .nome(usuario.getNome())
                 .sobrenome(usuario.getSobrenome())
                 .cpf(usuario.getCpf())

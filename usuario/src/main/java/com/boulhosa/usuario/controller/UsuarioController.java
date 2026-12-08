@@ -39,7 +39,7 @@ public class UsuarioController {
     }
 
     @GetMapping("/email")
-    public ResponseEntity<UsuarioDto> buscarUsuarioPorEmail(@RequestParam String email,
+    public ResponseEntity<UsuarioDto> buscarUsuarioPorEmail(@RequestParam("email") String email,
                                                             @RequestHeader("Authorization") String token) {
 
         return ResponseEntity.ok(usuarioService.buscarUsuarioPorEmail(email));
