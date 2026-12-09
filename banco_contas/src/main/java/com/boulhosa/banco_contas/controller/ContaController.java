@@ -18,4 +18,10 @@ public class ContaController {
 
         return ResponseEntity.ok(contasService.criarConta(contaDto, token));
     }
+
+    @GetMapping
+    public ContaDto buscarContaPorNumero(@RequestParam("numeroConta") String numeroConta,
+                                         @RequestHeader("Authorization") String token) {
+        return contasService.buscarContaPorNumero(numeroConta);
+    }
 }
