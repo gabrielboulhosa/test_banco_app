@@ -14,4 +14,8 @@ public interface ContasRepository extends JpaRepository<ContasEntity, Long> {
             Long usuarioId,
             TipoContaEnum tipoContaEnum
     );
+
+    boolean existsByNumeroConta(String numeroConta);
+
+    Optional<ContasEntity> findByNumeroConta(String numeroConta);
 }

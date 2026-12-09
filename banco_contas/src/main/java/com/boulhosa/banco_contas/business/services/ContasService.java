@@ -10,6 +10,8 @@ import com.boulhosa.banco_contas.infrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
+
 @Service
 @RequiredArgsConstructor
 public class ContasService {
@@ -18,6 +20,7 @@ public class ContasService {
     private final UsuarioClient usuarioClient;
     private final JwtUtil jwtUtil;
     private final ContaConverter contaConverter;
+    private final SecureRandom random = new SecureRandom();
 
     public ContaDto criarConta(ContaDto contaDto, String token) {
 
@@ -27,6 +30,7 @@ public class ContasService {
 
         contaDto.setNome(usuarioDto.getNome());
         contaDto.setSobrenome(usuarioDto.getSobrenome());
+        contaDto.setNumeroConta(gerarNumeroConta());
         contaDto.setUsuarioId(usuarioDto.getId());
 
         if (contasRepository
@@ -38,5 +42,26 @@ public class ContasService {
         }
 
         return contaConverter.paraDto(contasRepository.save(contaConverter.paraEntity(contaDto)));
+    }
+
+    private String gerarNumeroConta() {
+       String numero;
+
+       do
+       {
+           StringBuilder sb = new StringBuilder();
+           for (int i = 1; i < 11; i++) {
+               sb.append(random.nextInt(10));
+           }
+
+           numero = sb.toString();
+       } while (contasRepository.existsByNumeroConta(numero));
+
+       return numero;
+    }
+
+    public ContaDto buscarContaPorNumero(String numeroConta){
+        return contaConverter.paraDto(contasRepository.findByNumeroConta(numeroConta)
+                .orElseThrow(() -> new RuntimeException("Conta não encontrada com o número: " + numeroConta)));
     }
 }
