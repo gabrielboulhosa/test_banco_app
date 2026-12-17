@@ -12,6 +12,7 @@ import lombok.*;
 @Builder
 public class UsuarioDto {
 
+    private Long id;
     private String nome;
     private String sobrenome;
     private String cpf;
