@@ -20,8 +20,21 @@ public class ContaController {
     }
 
     @GetMapping
-    public ContaDto buscarContaPorNumero(@RequestParam("numeroConta") String numeroConta,
+    public ResponseEntity<ContaDto> buscarContaPorNumero(@RequestParam("numeroConta") String numeroConta,
                                          @RequestHeader("Authorization") String token) {
-        return contasService.buscarContaPorNumero(numeroConta);
+        return ResponseEntity.ok(contasService.buscarContaPorNumero(numeroConta));
+    }
+
+    @GetMapping("/{usuarioId}")
+    public ResponseEntity<ContaDto> buscarContaPorUsuarioId(@PathVariable("usuarioId") Long usuarioId,
+                                            @RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(contasService.buscarPorUsuarioId(usuarioId));
+    }
+
+    @DeleteMapping("/deletar/{numeroConta}")
+    public ResponseEntity<Void> deletarConta(@PathVariable("numeroConta") String numeroConta,
+                                             @RequestHeader("Authorization") String token) {
+        contasService.deletarContaPorNumero(numeroConta);
+        return ResponseEntity.noContent().build();
     }
 }

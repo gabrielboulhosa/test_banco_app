@@ -4,6 +4,7 @@ import com.boulhosa.banco_contas.infrastructure.entity.ContasEntity;
 import com.boulhosa.banco_contas.infrastructure.enums.TipoContaEnum;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
@@ -18,4 +19,9 @@ public interface ContasRepository extends JpaRepository<ContasEntity, Long> {
     boolean existsByNumeroConta(String numeroConta);
 
     Optional<ContasEntity> findByNumeroConta(String numeroConta);
+
+    Optional<ContasEntity> findByUsuarioId(Long usuarioId);
+
+    @Transactional
+    void deleteByNumeroConta(String numeroConta);
 }

@@ -64,4 +64,16 @@ public class ContasService {
         return contaConverter.paraDto(contasRepository.findByNumeroConta(numeroConta)
                 .orElseThrow(() -> new RuntimeException("Conta não encontrada com o número: " + numeroConta)));
     }
+
+    public ContaDto buscarPorUsuarioId(Long usuarioId){
+        return contaConverter.paraDto(contasRepository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> new RuntimeException("Conta não encontrada para o usuário com ID: " + usuarioId)));
+    }
+
+    public void deletarContaPorNumero(String numeroConta){
+        if (!contasRepository.existsByNumeroConta(numeroConta)) {
+            throw new RuntimeException("Conta não encontrada com o número: " + numeroConta);
+        }
+        contasRepository.deleteByNumeroConta(numeroConta);
+    }
 }
