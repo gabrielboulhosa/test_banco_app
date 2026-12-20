@@ -6,12 +6,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
 public interface ContasRepository extends JpaRepository<ContasEntity, Long> {
 
-    Optional<ContasEntity> findByUsuarioIdAndTipoContaEnum(
+    boolean existsByUsuarioIdAndTipoContaEnum(
             Long usuarioId,
             TipoContaEnum tipoContaEnum
     );
@@ -20,8 +21,10 @@ public interface ContasRepository extends JpaRepository<ContasEntity, Long> {
 
     Optional<ContasEntity> findByNumeroConta(String numeroConta);
 
-    Optional<ContasEntity> findByUsuarioId(Long usuarioId);
+    List<ContasEntity> findAllByUsuarioId(Long usuarioId);
 
     @Transactional
     void deleteByNumeroConta(String numeroConta);
+
+
 }

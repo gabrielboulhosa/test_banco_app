@@ -9,7 +9,6 @@ import lombok.*;
 @Setter
 @Builder
 public class ContaDto {
-
     private String nome;
     private String sobrenome;
     private String numeroConta;

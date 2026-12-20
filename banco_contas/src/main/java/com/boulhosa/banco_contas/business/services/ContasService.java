@@ -8,9 +8,12 @@ import com.boulhosa.banco_contas.infrastructure.client.UsuarioClient;
 import com.boulhosa.banco_contas.infrastructure.entity.ContasEntity;
 import com.boulhosa.banco_contas.infrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -24,22 +27,19 @@ public class ContasService {
 
     public ContaDto criarConta(ContaDto contaDto, String token) {
 
-        String email = jwtUtil.extractUsername(token.substring(7));
+        UsuarioDto usuarioDto = buscarUsuarioDoToken(token);
 
-        UsuarioDto usuarioDto = usuarioClient.buscarUsuarioPorEmail(email, token);
+        if
+        (contasRepository.existsByUsuarioIdAndTipoContaEnum(
+                usuarioDto.getId(),
+                contaDto.getTipoContaEnum())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Usuário já possui uma conta do tipo: " + contaDto.getTipoContaEnum());
+        }
 
         contaDto.setNome(usuarioDto.getNome());
         contaDto.setSobrenome(usuarioDto.getSobrenome());
         contaDto.setNumeroConta(gerarNumeroConta());
         contaDto.setUsuarioId(usuarioDto.getId());
-
-        if (contasRepository
-                .findByUsuarioIdAndTipoContaEnum(
-                        usuarioDto.getId(),
-                        contaDto.getTipoContaEnum())
-                .isPresent()) {
-            throw new RuntimeException("Este usuário já possui uma conta desse tipo.");
-        }
 
         return contaConverter.paraDto(contasRepository.save(contaConverter.paraEntity(contaDto)));
     }
@@ -60,20 +60,69 @@ public class ContasService {
        return numero;
     }
 
-    public ContaDto buscarContaPorNumero(String numeroConta){
-        return contaConverter.paraDto(contasRepository.findByNumeroConta(numeroConta)
-                .orElseThrow(() -> new RuntimeException("Conta não encontrada com o número: " + numeroConta)));
+    private UsuarioDto buscarUsuarioDoToken(String token) {
+        String email = jwtUtil.extractUsername(token.substring(7));
+        return usuarioClient.buscarUsuarioPorEmail(email, token);
     }
 
-    public ContaDto buscarPorUsuarioId(Long usuarioId){
-        return contaConverter.paraDto(contasRepository.findByUsuarioId(usuarioId)
-                .orElseThrow(() -> new RuntimeException("Conta não encontrada para o usuário com ID: " + usuarioId)));
-    }
-
-    public void deletarContaPorNumero(String numeroConta){
-        if (!contasRepository.existsByNumeroConta(numeroConta)) {
-            throw new RuntimeException("Conta não encontrada com o número: " + numeroConta);
+    private void validarDono(Long usuarioIdDaConta, UsuarioDto usuarioDto) {
+        if (!usuarioDto.getId().equals(usuarioIdDaConta)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Esta conta não pertence ao usuário.");
         }
-        contasRepository.deleteByNumeroConta(numeroConta);
+    }
+
+    private ContasEntity buscarContaDoUsuario(String numeroConta, String token) {
+        UsuarioDto usuarioDto = buscarUsuarioDoToken(token);
+
+        ContasEntity conta = contasRepository.findByNumeroConta(numeroConta)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conta não encontrada com o número: " + numeroConta));
+
+        validarDono(conta.getUsuarioId(), usuarioDto);
+        return conta;
+    }
+
+    public ContaDto buscarContaPorNumero(String numeroConta, String token){
+        return contaConverter.paraDto(buscarContaDoUsuario(numeroConta, token));
+    }
+
+    public List<ContaDto> buscarPorUsuarioId(Long usuarioId, String token){
+
+        validarDono(usuarioId, buscarUsuarioDoToken(token));
+
+        List<ContasEntity> contas =
+                contasRepository.findAllByUsuarioId(usuarioId);
+
+        if (contas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nenhuma conta encontrada para o usuário com ID: " + usuarioId);
+        }
+
+        return contaConverter.paraDtoList(contas);
+    }
+
+    public void deletarContaPorNumero(String numeroConta, String token){
+       ContasEntity conta = buscarContaDoUsuario(numeroConta, token);
+        contasRepository.delete(conta);
+    }
+
+
+    //add no controller para atualizar nome e sobrenome das contas do usuário.
+
+    public List<ContaDto> atualizarConta(String token) {
+
+        UsuarioDto usuarioDto = buscarUsuarioDoToken(token);
+
+        List<ContasEntity> contas = contasRepository.findAllByUsuarioId(usuarioDto.getId());
+
+        if (contas.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nenhuma conta encontrada para o usuário com ID: " + usuarioDto.getId());
+        }
+
+        contas.forEach(conta -> {
+            conta.setNome(usuarioDto.getNome());
+            conta.setSobrenome(usuarioDto.getSobrenome());
+        });
+
+        return contaConverter.paraDtoList(contasRepository.saveAll(contas));
+
     }
 }

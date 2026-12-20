@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/conta")
 @RequiredArgsConstructor
@@ -19,22 +21,30 @@ public class ContaController {
         return ResponseEntity.ok(contasService.criarConta(contaDto, token));
     }
 
-    @GetMapping
-    public ResponseEntity<ContaDto> buscarContaPorNumero(@RequestParam("numeroConta") String numeroConta,
+    @GetMapping("/numero/{numeroConta}")
+    public ResponseEntity<ContaDto> buscarContaPorNumero(@PathVariable("numeroConta") String numeroConta,
                                          @RequestHeader("Authorization") String token) {
-        return ResponseEntity.ok(contasService.buscarContaPorNumero(numeroConta));
+        return ResponseEntity.ok(contasService.buscarContaPorNumero(numeroConta, token));
     }
 
     @GetMapping("/{usuarioId}")
-    public ResponseEntity<ContaDto> buscarContaPorUsuarioId(@PathVariable("usuarioId") Long usuarioId,
-                                            @RequestHeader("Authorization") String token) {
-        return ResponseEntity.ok(contasService.buscarPorUsuarioId(usuarioId));
+    public List<ContaDto> buscarContaPorUsuarioId(@PathVariable("usuarioId") Long usuarioId,
+                                                  @RequestHeader("Authorization") String token) {
+        return contasService.buscarPorUsuarioId(usuarioId, token);
     }
 
     @DeleteMapping("/deletar/{numeroConta}")
     public ResponseEntity<Void> deletarConta(@PathVariable("numeroConta") String numeroConta,
                                              @RequestHeader("Authorization") String token) {
-        contasService.deletarContaPorNumero(numeroConta);
+        contasService.deletarContaPorNumero(numeroConta, token);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/atualizar")
+    public List<ContaDto> atualizarConta(@RequestHeader("Authorization") String token) {
+        return contasService.atualizarConta(token);
+    }
+
+   // @PostMapping("/depositar/{numeroConta}/{valor}")
+
 }
