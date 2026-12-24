@@ -1,0 +1,91 @@
+name: CI - banco_contas
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "banco_contas/**"
+      - ".github/workflows/ci-banco-contas.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "banco_contas/**"
+      - ".github/workflows/ci-banco-contas.yml"
+  workflow_dispatch:
+
+# Cancela execuções antigas da mesma branch/PR quando chega um commit novo
+concurrency:
+  group: ci-banco-contas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "25"
+
+jobs:
+  build-test:
+    name: Build & Test (banco_contas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: banco_contas
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: banco_contas_ci
+          POSTGRES_USER: banco_user
+          POSTGRES_PASSWORD: admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U banco_user -d banco_contas_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_URL: postgresql://localhost:5432/banco_contas_ci
+      POSTGRES_USERNAME: banco_user
+      POSTGRES_PASSWORD: admin
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: banco_contas/pom.xml
+
+      - name: Tornar mvnw executável
+        run: chmod +x mvnw
+
+      - name: Build, testes e verificação
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      - name: Publicar relatórios de teste
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banco-contas-surefire-reports
+          path: banco_contas/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publicar JAR
+        if: success() && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: banco-contas-jar
+          path: banco_contas/target/*.jar
+          if-no-files-found: ignore
+          retention-days: 7

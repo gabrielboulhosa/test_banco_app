@@ -9,6 +9,7 @@ public class UsuarioConverter {
 
     public UsuarioDto paraDto(Usuario usuario){
         return UsuarioDto.builder()
+                .id(usuario.getId())
                 .nome(usuario.getNome())
                 .sobrenome(usuario.getSobrenome())
                 .cpf(usuario.getCpf())
@@ -23,6 +24,17 @@ public class UsuarioConverter {
                 .cpf(usuarioDto.getCpf())
                 .email(usuarioDto.getEmail())
                 .senha(usuarioDto.getSenha())
+                .build();
+    }
+
+    public Usuario updateUsuario(Usuario usuario, UsuarioDto usuarioDto) {
+        return Usuario.builder()
+                .id(usuario.getId())
+                .nome(usuarioDto.getNome() != null ? usuarioDto.getNome() : usuario.getNome())
+                .sobrenome(usuarioDto.getSobrenome() != null ? usuarioDto.getSobrenome() : usuario.getSobrenome())
+                .cpf(usuarioDto.getCpf() != null ? usuarioDto.getCpf() : usuario.getCpf())
+                .email(usuarioDto.getEmail() != null ? usuarioDto.getEmail() : usuario.getEmail())
+                .senha(usuarioDto.getSenha() != null ? usuarioDto.getSenha() : usuario.getSenha())
                 .build();
     }
 }
