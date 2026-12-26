@@ -40,7 +40,7 @@ public class ContaController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/atualizar")
+    @PutMapping("/atualizar")
     public List<ContaDto> atualizarConta(@RequestHeader("Authorization") String token) {
         return contasService.atualizarConta(token);
     }
