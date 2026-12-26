@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 public class UsuarioService {
 
     private final UsuarioClient usuarioClient;
+    private final ContaService contaService;
 
 
     public UsuarioDto cadastrarUsuario(UsuarioDto usuarioDto) {
@@ -34,8 +35,8 @@ public class UsuarioService {
     }
 
     public UsuarioDto atualizarUsuario(UsuarioDto usuarioDto, String token) {
-        UsuarioDto usuarioAtualizado = usuarioClient.atualizarUsuario(usuarioDto, token);
-
-        return usuarioAtualizado;
+        UsuarioDto atualizado = usuarioClient.atualizarUsuario(usuarioDto, token);
+        contaService.atualizarConta(token);
+        return atualizado;
     }
 }
