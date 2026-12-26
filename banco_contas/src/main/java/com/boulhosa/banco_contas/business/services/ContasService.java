@@ -105,8 +105,6 @@ public class ContasService {
     }
 
 
-    //add no controller para atualizar nome e sobrenome das contas do usuário.
-
     public List<ContaDto> atualizarConta(String token) {
 
         UsuarioDto usuarioDto = buscarUsuarioDoToken(token);
