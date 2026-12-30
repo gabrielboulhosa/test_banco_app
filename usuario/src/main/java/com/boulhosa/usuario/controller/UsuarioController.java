@@ -60,6 +60,8 @@ public class UsuarioController {
         return ResponseEntity.ok().build();
     }
 
+    //atualizar usuario é usado com o atualiza conta no bff
+
     @PutMapping("/atualizar")
     public ResponseEntity<UsuarioDto> atualizarUsuario(@RequestBody UsuarioDto usuarioDto, @RequestHeader("Authorization") String token) {
         return ResponseEntity.ok(usuarioService.atualizarUsuario(token, usuarioDto));
