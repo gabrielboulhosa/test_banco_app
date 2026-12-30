@@ -45,6 +45,17 @@ public class ContaController {
         return contasService.atualizarConta(token);
     }
 
-   // @PostMapping("/depositar/{numeroConta}/{valor}")
+    @PostMapping("/sacar")
+    public ResponseEntity<ContaDto> sacar(@RequestParam("numeroConta") String numeroConta,
+                                          @RequestParam("valor") Double valor,
+                                          @RequestHeader("Authorization") String token) {
+        return ResponseEntity.ok(contasService.sacar(numeroConta, valor, token));
+    }
+
+    @PostMapping("/depositar")
+    public ResponseEntity<ContaDto> depositar(@RequestParam("numeroConta") String numeroConta,
+                                              @RequestParam("valor") Double valor) {
+        return ResponseEntity.ok(contasService.depositar(numeroConta, valor));
+    }
 
 }
