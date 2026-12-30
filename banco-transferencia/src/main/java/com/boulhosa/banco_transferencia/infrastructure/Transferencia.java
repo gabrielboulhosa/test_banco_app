@@ -2,7 +2,7 @@ package com.boulhosa.banco_transferencia.infrastructure;
 
 public class Transferencia {
     private Long id;
-    private String contaOrigem;
-    private String contaDestino;
+    private String ContaOrigem;
+    private String ContaDestino;
     private Double valor;
 }
