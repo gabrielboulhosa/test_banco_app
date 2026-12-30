@@ -13,6 +13,6 @@ public class ContaDto {
     private String sobrenome;
     private String numeroConta;
     private TipoContaEnum tipoContaEnum;
-    private Double saldo = 0.0;
+    private Double saldo = 100.00;
     private Long usuarioId;
 }

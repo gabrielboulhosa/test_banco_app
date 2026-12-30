@@ -31,7 +31,7 @@ public class ContasEntity {
     private TipoContaEnum tipoContaEnum;
 
     @Column(name = "saldo", nullable = false)
-    private Double saldo = 0.0;
+    private Double saldo = 100.00;
 
     @Column(name = "usuario_id", nullable = false)
     private Long usuarioId;

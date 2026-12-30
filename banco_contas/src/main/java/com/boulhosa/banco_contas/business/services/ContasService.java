@@ -6,10 +6,12 @@ import com.boulhosa.banco_contas.business.dtos.UsuarioDto;
 import com.boulhosa.banco_contas.infrastructure.ContasRepository;
 import com.boulhosa.banco_contas.infrastructure.client.UsuarioClient;
 import com.boulhosa.banco_contas.infrastructure.entity.ContasEntity;
+import com.boulhosa.banco_contas.infrastructure.enums.TipoContaEnum;
 import com.boulhosa.banco_contas.infrastructure.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
@@ -39,6 +41,7 @@ public class ContasService {
         contaDto.setNome(usuarioDto.getNome());
         contaDto.setSobrenome(usuarioDto.getSobrenome());
         contaDto.setNumeroConta(gerarNumeroConta());
+        contaDto.setSaldo(100.00);
         contaDto.setUsuarioId(usuarioDto.getId());
 
         return contaConverter.paraDto(contasRepository.save(contaConverter.paraEntity(contaDto)));
@@ -121,6 +124,39 @@ public class ContasService {
         });
 
         return contaConverter.paraDtoList(contasRepository.saveAll(contas));
+
+    }
+
+    @Transactional
+    public ContaDto sacar(String numeroConta, Double valor, String token) {
+
+        if (valor == null || valor <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valor do saque deve ser maior que zero.");
+        }
+
+        ContasEntity conta = buscarContaDoUsuario(numeroConta, token);
+
+        if (conta.getSaldo() < valor) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Saldo insuficiente para o saque.");
+        }
+
+        conta.setSaldo(conta.getSaldo() - valor);
+        return contaConverter.paraDto(contasRepository.save(conta));
+    }
+
+    @Transactional
+    public ContaDto depositar(String numeroConta, Double valor) {
+
+        if (valor == null || valor <= 0) {
+
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valor do depósito deve ser maior que zero.");
+        }
+
+        ContasEntity conta = contasRepository.findByNumeroConta(numeroConta)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conta não encontrada com o número: " + numeroConta));
+
+        conta.setSaldo(conta.getSaldo() + valor);
+        return contaConverter.paraDto(contasRepository.save(conta));
 
     }
 }
